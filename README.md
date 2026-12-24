@@ -132,6 +132,25 @@ ctxpack . --exclude 'packages/web/**'
 The pack contains only `packages/api/src/settings.py`. Quote the glob
 so your shell passes it to ctxpack instead of expanding it.
 
+Re-include one file from an ignored folder in `.ctxpackignore` using `!` negation:
+
+```bash
+mkdir -p ignore-demo/docs
+printf 'docs/*\n!docs/keep.md\n' > ignore-demo/.ctxpackignore
+printf '# Keep me\n' > ignore-demo/docs/keep.md
+printf '# Skip me\n' > ignore-demo/docs/notes.md
+printf "print('ok')\n" > ignore-demo/app.py
+ctxpack ignore-demo --stats -o pack.md
+```
+
+Use `docs/*` rather than `docs/` so ctxpack enters `docs/` to match `!docs/keep.md`:
+
+```text
+ctxpack: 3 files, ~12 tokens (skipped: 0 binary, 0 too large, 0 over budget, 0 secret)
+```
+
+`pack.md` keeps `.ctxpackignore`, `app.py`, and `docs/keep.md` while leaving out `docs/notes.md`. Because `.ctxpackignore` rules run after `.gitignore`, a `!` rule here can also bring back non-secret files ignored by `.gitignore` (unless `.gitignore` ignored their parent directory itself), though secret defaults still stay excluded.
+
 Copy the packed output directly to your clipboard and inspect the top 5 largest files by tokens:
 
 ```bash
