@@ -422,6 +422,23 @@ JSON summary as `skipped_secrets`.
 This is a safety net, not a guarantee: always glance at packed output
 before sharing it, especially from repositories you don't control.
 
+Try the default exclusions in an empty directory:
+
+```bash
+mkdir safety-demo
+printf "def greet():\n    return 'hi'\n" > safety-demo/app.py
+printf 'DEMO_TOKEN=example-placeholder-not-real\n' > safety-demo/.env
+printf 'DEMO_TOKEN=your-token-here\n' > safety-demo/.env.example
+ctxpack safety-demo --stats -o safety.md
+```
+
+`.env` is excluded as a secret while `.env.example` and `app.py` are packed into
+`safety.md`:
+
+```text
+ctxpack: 2 files, ~15 tokens (skipped: 0 binary, 0 too large, 0 over budget, 1 secret)
+```
+
 ## Python API
 
 Try this in an empty directory:
