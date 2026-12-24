@@ -4,6 +4,7 @@
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
 [![PyPI](https://img.shields.io/pypi/v/ctxpack-safe.svg)](https://pypi.org/project/ctxpack-safe/)
 [![Python 3.10+](https://img.shields.io/badge/python-3.10%2B-blue.svg)](pyproject.toml)
+[![syedaamish11/ctxpack MCP server](https://glama.ai/mcp/servers/syedaamish11/ctxpack/badges/score.svg)](https://glama.ai/mcp/servers/syedaamish11/ctxpack)
 
 Pack any codebase or directory into clean, token-budgeted **Markdown**, **XML**, or **JSON** context for LLMs — with secret-safe defaults and no runtime dependencies on Python 3.11+.
 
