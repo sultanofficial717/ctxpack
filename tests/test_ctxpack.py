@@ -639,6 +639,70 @@ class CtxpackTests(unittest.TestCase):
             self.assertIn("x = 2", packed["files"][0]["content"])
 
     @unittest.skipUnless(shutil.which("git"), "git not available")
+    def test_changed_staged_delete_is_skipped(self) -> None:
+        # Issue #55, delete side (maintainer half of the pairing): a
+        # staged deletion (git rm, porcelain status D in the index)
+        # never packs, while a modified sibling still does.
+        with tempfile.TemporaryDirectory() as tmp:
+            base = Path(tmp)
+            root = base / "repo"
+            self._make_repo(root)
+            (root / "removed.py").write_text("x = 1\n", encoding="utf-8")
+            (root / "edited.py").write_text("x = 2\n", encoding="utf-8")
+            self._commit_all(root)
+
+            self._git(root, "rm", "--quiet", "removed.py")
+            (root / "edited.py").write_text("x = 22\n", encoding="utf-8")
+
+            code, paths, _ = self._changed_paths(base, root)
+
+            self.assertEqual(code, 0)
+            self.assertEqual(paths, ["edited.py"])
+            self.assertNotIn("removed.py", paths)
+
+    @unittest.skipUnless(shutil.which("git"), "git not available")
+    def test_changed_delete_only_packs_empty_and_exits_zero(self) -> None:
+        # Issue #55, delete side: when the only change is a deletion,
+        # --changed packs nothing and still exits 0.
+        with tempfile.TemporaryDirectory() as tmp:
+            base = Path(tmp)
+            root = base / "repo"
+            self._make_repo(root)
+            (root / "only.py").write_text("x = 1\n", encoding="utf-8")
+            (root / "clean.py").write_text("x = 2\n", encoding="utf-8")
+            self._commit_all(root)
+
+            (root / "only.py").unlink()
+
+            code, paths, _ = self._changed_paths(base, root)
+
+            self.assertEqual(code, 0)
+            self.assertEqual(paths, [])
+
+    @unittest.skipUnless(shutil.which("git"), "git not available")
+    def test_changed_deleted_then_recreated_packs_new_content(self) -> None:
+        # Issue #55, delete side: deleting a tracked file and then
+        # recreating it at the same path packs it once, with the new
+        # content, instead of treating it as deleted.
+        with tempfile.TemporaryDirectory() as tmp:
+            base = Path(tmp)
+            root = base / "repo"
+            self._make_repo(root)
+            (root / "pkg").mkdir()
+            (root / "pkg" / "module.py").write_text("x = 1\n", encoding="utf-8")
+            self._commit_all(root)
+
+            (root / "pkg" / "module.py").unlink()
+            (root / "pkg" / "module.py").write_text("x = 2\n", encoding="utf-8")
+
+            code, paths, _ = self._changed_paths(base, root)
+
+            self.assertEqual(code, 0)
+            self.assertEqual(paths, ["pkg/module.py"])
+            packed = json.loads((base / "out.json").read_text(encoding="utf-8"))
+            self.assertIn("x = 2", packed["files"][0]["content"])
+
+    @unittest.skipUnless(shutil.which("git"), "git not available")
     def test_changed_untracked_directory_and_gitignored_excluded(self) -> None:
         with tempfile.TemporaryDirectory() as tmp:
             base = Path(tmp)
